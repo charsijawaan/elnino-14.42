@@ -393,7 +393,13 @@ async function boot_native_stage(handoff) {
     if (!window.Ps5KernelRw) throw new Error('KERNEL_RW_MODULE_MISSING');
 
     logger.info('kernel R/W: starting 14.42 pipe reclaim...');
-    await window.Ps5KernelRw.run({ stage: stage, module: module });
+    await window.Ps5KernelRw.run({
+      stage: stage,
+      module: module,
+      onKrwReady: window.Ps5Privilege
+        ? (bridge) => window.Ps5Privilege.buildTasks(bridge)
+        : undefined,
+    });
   } catch (error) {
     try { arw_handoff.properties_context.setLineDash(DASH); } catch (ignore_dash) {}
     if (target_added) { try { stage_set.delete(target); } catch (ignore_t) {} target_added = false; }

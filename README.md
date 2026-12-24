@@ -35,9 +35,10 @@ You can confirm your exact version in **Settings → System → Console Informat
 | :--- | :--- |
 | WebKit `fontRanges` userland arbitrary read/write | Verified on hardware |
 | Kernel read/write primitive | Verified on hardware |
-| Root credentials and sandbox escape | Planned |
-| Debug Settings unlock | Planned |
-| `jitshm` executable memory and native ELF loader | Planned |
+| Root credentials and sandbox escape | Verified on hardware |
+| Debug Settings unlock | Verified on hardware |
+| `jitshm` executable memory | Verified on hardware |
+| Native ELF loader | Planned |
 | FPKG / game backups | **Not supported** (out of scope) |
 
 ## How to run
@@ -115,6 +116,7 @@ src/webkit/arw.js             fontRanges userland R/W primitives
 src/webkit/fontranges-entry.js Userland entry and ARW handoff (PS5 Pro memory tuning)
 src/native/boot.fast.js       Native stage bootstrap and stage milestones
 src/native/krw.js             14.42 kernel R/W module (GPU stale-PTE + pipe reclaim)
+src/native/priv.js            Root, Debug Settings, sandbox and jitshm stage
 src/native/rop.js, call.js,
 src/native/arena.js           ElNino ROP / native call / arena helpers
 src/userland.js               ElNino file helpers

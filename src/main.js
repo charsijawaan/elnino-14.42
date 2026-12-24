@@ -117,6 +117,7 @@ async function main() {
   await load_script('src/webkit/arw.js');
   await load_script('src/native/boot.fast.js');
   await load_script('src/native/krw.js');
+  await load_script('src/native/priv.js');
   await load_script('src/native/rop.js');
   await load_script('src/native/call.js');
   await load_script('src/native/arena.js');
