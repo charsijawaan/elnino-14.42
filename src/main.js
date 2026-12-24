@@ -116,6 +116,7 @@ async function main() {
   await load_script('src/firmware/impl.js');
   await load_script('src/webkit/arw.js');
   await load_script('src/native/boot.fast.js');
+  await load_script('src/native/krw.js');
   await load_script('src/native/rop.js');
   await load_script('src/native/call.js');
   await load_script('src/native/arena.js');
@@ -125,7 +126,22 @@ async function main() {
   const result = await fontranges_main();
 
   if (!result.ok) {
+    // Pure userland observer misses happen before kernel access, so a clean page reload is safe.
+    if (result.verdict === 'no-observer-client') {
+      let attempts = 0;
+      try { attempts = Number(sessionStorage.getItem('s14_entry_retry') || '0'); } catch (ignore_sess) {}
+      if (attempts < 2) {
+        try { sessionStorage.setItem('s14_entry_retry', String(attempts + 1)); } catch (ignore_sess) {}
+        logger.info(`Userland entry missed — automatic retry ${attempts + 1}/2 in 1.5s.`);
+        set_status('Retrying entry…');
+        setTimeout(() => {
+          try { window.location.href = window.location.pathname; } catch (ignore_nav) {}
+        }, 1500);
+        return;
+      }
+    }
     logger.error(`verdict: ${result.verdict}`);
+    set_status('Stopped — restart PS5');
     return;
   }
 

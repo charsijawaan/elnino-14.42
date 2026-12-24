@@ -9,6 +9,8 @@ built on the [ElNino](https://github.com/BreadJS/elnino) WebKit exploit structur
 BreadJS, Ascend & GK1899.
 
 The page runs automatically when opened — no URL parameters or query switches.
+Once milestones are verified and stable, the static site can be deployed (for example
+on GitHub Pages) so anyone on 14.42 can open a URL directly without a local server.
 All progress is shown live in the on-screen **Logs** panel using the original ElNino UI.
 On any firmware other than `14.42` the page stops cleanly before loading exploit code.
 
@@ -32,37 +34,74 @@ You can confirm your exact version in **Settings → System → Console Informat
 | Stage | Status on retail PS5 Pro 14.42 |
 | :--- | :--- |
 | WebKit `fontRanges` userland arbitrary read/write | Verified on hardware |
-| Kernel read/write primitive | Planned — added next |
+| Kernel read/write primitive | Verified on hardware |
 | Root credentials and sandbox escape | Planned |
 | Debug Settings unlock | Planned |
 | `jitshm` executable memory and native ELF loader | Planned |
 | FPKG / game backups | **Not supported** (out of scope) |
 
-## How to run (local LAN hosting)
+## How to run
 
 You only need **Node.js** on a computer on the same Wi-Fi/LAN as the PS5.
 
-1. Clone or download this repository onto the computer.
-2. From the repository root, start the local server:
+### Option 1 — User's Guide DNS (original ElNino method)
 
+`tools/host.js` runs DNS and HTTPS on the local machine. It maps
+`manuals.playstation.net` to your computer and serves this repository directly, so
+opening **User's Guide** on the PS5 opens the chain directly — no URL typing needed.
+
+1. Generate a self-signed certificate and combine key + certificate into one PEM file
+   (for example in a directory outside the repo, or at `certs/localhost.pem` — do not
+   commit certificates):
    ```bash
-   node tools/serve.js
+   openssl req -x509 -newkey rsa:2048 -keyout /tmp/elnino-key.pem -out /tmp/elnino-cert.pem \
+     -days 365 -nodes -subj "/CN=manuals.playstation.net"
+   cat /tmp/elnino-key.pem /tmp/elnino-cert.pem > /tmp/elnino-combined.pem
    ```
+2. Start the host server (replace `<LAN IP>` with your computer's LAN address and
+   `<router DNS>` with your router's address, usually `192.168.1.1`):
+   ```bash
+   sudo node tools/host.js --ip <LAN IP> --root . --cert /tmp/elnino-combined.pem --upstream <router DNS>
+   ```
+3. On PS5: **Settings → Network → Settings → Set Up Internet Connection** → your
+   connection → **Advanced Settings** → **DNS Settings: Manual** → Primary DNS =
+   `<LAN IP>`, Secondary DNS left empty. Save.
+4. Open **Settings → User's Guide** — it loads `index.html` directly from
+   `tools/host.js`. All `/beacon/*` progress logs are printed and written to `--log`
+   if specified.
 
-   By default it listens on port `8080` (`PORT=8081 node tools/serve.js` to change it).
-3. The server prints a URL such as `http://192.168.1.36:8080/`. Open that exact URL in the
-   PS5 browser. No query parameters are required; the chain starts on page load.
+### Option 2 — Plain HTTP (`tools/serve.js`)
 
-### Local hosting notes
+1. Run `node tools/serve.js` from the repository root (default port `8080`).
+2. Open `http://<LAN IP>:8080/` in the PS5 browser. The chain starts on page load.
 
-- `tools/serve.js` serves files with `no-store` headers and logs HTTP and `/beacon/*`
-  requests to its terminal. Everything stays on your local LAN — no external telemetry
-  endpoints are contacted.
-- For the **User's Guide DNS route** (`manuals.playstation.net`), upstream's HTTPS/DNS
-  helper `tools/host.js` is also included. It expects a combined PEM (private key +
-  certificate) at `certs/localhost.pem` (or via `--cert`) and privileges for ports
-  `53`/`443`. Plain HTTP via `tools/serve.js` is the simplest method for direct browser
-  URL testing.
+## Reliability and expected misses
+
+Heap-groom and pipe-reclaim stages are probabilistic — **some runs will miss**. That is
+normal for this class of exploit, not necessarily a regression:
+
+- **Pure userland entry miss (`no-observer-client`):** happens before any kernel
+  memory is touched. The page automatically retries up to 2 times by reloading the
+  clean URL (no URL parameters added).
+- **Kernel reclaim / leak misses (`KRW_FAIL_*`):** after pipe sprays and kernel
+  reclaims, reloading the browser mid-state is unsafe and can crash the console.
+  Do **not** just reload. Fully **restart the PS5** (power cycle or Restart — not Rest
+  Mode) and open the URL again on a fresh boot. A native PS5 notification also reports
+  the kernel-stage verdict so you do not have to watch the browser banner.
+- **System dialog "There is not enough free system memory":** a PS5 memory-pressure
+  limit on the browser process. Do not rely on continuing the run after it; leave the
+  dialog alone, power off/restart the console fully, and retry on a fresh boot.
+- Most sessions succeed within a few clean restarts. If you are testing a build and
+  get repeated identical failures after a clean restart, report the exact verdict
+  string shown on screen.
+
+## Hosting and deployment
+
+- The runtime is a **plain static site**: `index.html` and relative files under `src/`
+  work from any static HTTP/HTTPS host, including a GitHub Pages project subpath such
+  as `/elnino-14.42/`. Runtime code has **no localhost requirement**.
+- As in upstream ElNino, `index.html` enables `/beacon/*` progress reporting
+  (`PROBE_SEND = true`). Reporting is fire-and-forget and never blocks the chain.
 
 ## Repository layout
 
@@ -75,6 +114,7 @@ src/firmware/                 14.42 offsets, calibration and supported list
 src/webkit/arw.js             fontRanges userland R/W primitives
 src/webkit/fontranges-entry.js Userland entry and ARW handoff (PS5 Pro memory tuning)
 src/native/boot.fast.js       Native stage bootstrap and stage milestones
+src/native/krw.js             14.42 kernel R/W module (GPU stale-PTE + pipe reclaim)
 src/native/rop.js, call.js,
 src/native/arena.js           ElNino ROP / native call / arena helpers
 src/userland.js               ElNino file helpers
