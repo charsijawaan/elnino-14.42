@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#071522" />
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-    <title>ElNino — PS5 14.22 / 14.23 FontRanges native bootstrap</title>
+    <title>ElNino 14.42 — PS5 14.42 Jailbreak &amp; ELF Loader</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -14,8 +14,8 @@
         <div class="brand-row">
           <img class="project-logo" src="project-logo.png" alt="ElNino" />
           <div class="brand-copy">
-            <h1>ElNino</h1>
-            <p class="creators">by <strong>BreadJS</strong>, <strong>Ascend</strong> &amp; <strong>GK1899</strong></p>
+            <h1>ElNino 14.42</h1>
+            <p class="creators">PS5 Pro 14.42 Jailbreak &amp; ELF Loader &mdash; based on <strong>ElNino</strong> by <strong>BreadJS</strong>, <strong>Ascend</strong> &amp; <strong>GK1899</strong></p>
             <p class="fw-detect" id="fw-detect" aria-live="polite" hidden>Detecting firmware…</p>
           </div>
         </div>
@@ -53,28 +53,15 @@
       </p>
     </main>
 
-    <!-- Native bootstrap: load the modular src/ chain entry. src/main.js loads
-         src/core.js (the logger that writes to #console above) and the rest of the
-         chain, then runs fontranges_main(). All on-screen output goes through #console. -->
+    <!-- Loads only the local chain entry for this host. -->
     <script>
+      // Mirror logs to the local serving host on LAN so test runs can be read on the computer.
+      window.PROBE_SEND = true;
       (function () {
-        // Primary: the src/main.js next to this page. On some hosts (e.g. the
-        // manuals.playstation.net redirect) that relative load intermittently
-        // fails, so fall back to the canonical GitHub Pages copy.
-        const FALLBACK = 'https://breadjs.github.io/elnino/src/main.js';
-        const cacheBust = '?v=' + Date.now();
-
-        function load(src, onerror) {
-          const script = document.createElement('script');
-          script.src = src + cacheBust;
-          script.async = false;
-          if (onerror) script.onerror = onerror;
-          document.body.appendChild(script);
-        }
-
-        load('src/main.js', function () {
-          load(FALLBACK);
-        });
+        const script = document.createElement('script');
+        script.src = 'src/main.js?v=' + Date.now();
+        script.async = false;
+        document.body.appendChild(script);
       })();
     </script>
   </body>

@@ -1,6 +1,7 @@
 //#region Constants
-const FACE_CARRIER_COUNT = 2000;
-const STREAM_PAIR_COUNT = 1700;
+// Spray footprint tuned for PS5 Pro 14.42 memory limits.
+const FACE_CARRIER_COUNT = 1000;
+const STREAM_PAIR_COUNT = 850;
 const STRING_CHAR_COUNT = 60;
 const HASH_TABLE_OFFSET = 28;
 const HASH_TABLE_SIZE = 0x00400000;

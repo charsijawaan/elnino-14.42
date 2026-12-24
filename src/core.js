@@ -257,7 +257,7 @@ const SYSCALL = {
 //#endregion
 
 //#region version
-const VERSION_STRING = 'Galberik Userland 1.0';
+const VERSION_STRING = 'ElNino 14.42';
 let FW_VERSION = '';
 
 const version = {
